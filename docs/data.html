@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>3&nbsp; Data – Social Network Analysis in R</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./centrality.html" rel="next">
+<link href="./igraph.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-485d01fc63b59abcd3ee1bf1e8e2748d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./data.html"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Data</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Social Network Analysis in R</a> 
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Social Network Analysis in <code>R</code></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./graphs.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Graphs</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./igraph.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">igraph</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./data.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Data</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./centrality.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Centrality</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./ergm.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Exponential Random Graph Models</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#data-formats" id="toc-data-formats" class="nav-link active" data-scroll-target="#data-formats"><span class="header-section-number">3.1</span> Data Formats</a></li>
+  <li><a href="#importing-data-to-r" id="toc-importing-data-to-r" class="nav-link" data-scroll-target="#importing-data-to-r"><span class="header-section-number">3.2</span> Importing Data to <code>R</code></a></li>
+  <li><a href="#edgelists" id="toc-edgelists" class="nav-link" data-scroll-target="#edgelists"><span class="header-section-number">3.3</span> Edgelists</a>
+  <ul class="collapse">
+  <li><a href="#importing-an-edgelist" id="toc-importing-an-edgelist" class="nav-link" data-scroll-target="#importing-an-edgelist"><span class="header-section-number">3.3.1</span> Importing an edgelist</a></li>
+  <li><a href="#sociomatrices" id="toc-sociomatrices" class="nav-link" data-scroll-target="#sociomatrices"><span class="header-section-number">3.3.2</span> Sociomatrices</a></li>
+  </ul></li>
+  <li><a href="#from-affiliation-data-to-a-network-bipartite-networks" id="toc-from-affiliation-data-to-a-network-bipartite-networks" class="nav-link" data-scroll-target="#from-affiliation-data-to-a-network-bipartite-networks"><span class="header-section-number">4</span> From affiliation data to a network (bipartite networks)</a>
+  <ul class="collapse">
+  <li><a href="#dual-networks" id="toc-dual-networks" class="nav-link" data-scroll-target="#dual-networks"><span class="header-section-number">4.1</span> Dual Networks</a>
+  <ul class="collapse">
+  <li><a href="#visualizing-incidence-matrices" id="toc-visualizing-incidence-matrices" class="nav-link" data-scroll-target="#visualizing-incidence-matrices"><span class="header-section-number">4.1.1</span> Visualizing Incidence Matrices</a></li>
+  <li><a href="#visualizing-modular-networks" id="toc-visualizing-modular-networks" class="nav-link" data-scroll-target="#visualizing-modular-networks"><span class="header-section-number">4.1.2</span> Visualizing Modular Networks</a></li>
+  </ul></li>
+  </ul></li>
+  <li><a href="#reading-a-network-from-a-data-frame" id="toc-reading-a-network-from-a-data-frame" class="nav-link" data-scroll-target="#reading-a-network-from-a-data-frame"><span class="header-section-number">5</span> Reading a Network from a Data Frame</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span id="sec-data" class="quarto-section-identifier"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Data</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="data-formats" class="level2" data-number="3.1">
+<h2 data-number="3.1" class="anchored" data-anchor-id="data-formats"><span class="header-section-number">3.1</span> Data Formats</h2>
+<p>We all know that guy who thinks he’s smart because he keeps his relational data in the form of a sociomatrix.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> But is he actually that smart? If you have <span class="math inline">\(n\)</span> individuals in your population, the size of your sociomatrix will be <span class="math inline">\(n^2\)</span>. If <span class="math inline">\(n\)</span> is large, this can create quite a memory hog of a file. Suppose you have 1000 vertices in your graph. You then have a <span class="math inline">\(1000 \times 1000 \times 4\)</span> bytes, which is 4Mb just for your relational data. This doesn’t include the memory allotted to the delimiter, which will typically double the size of the file. Now, 1000 nodes is not actually that big, of course; this can become a real problem when you move into the realm of <em>big data</em>.</p>
+<p>The thing is, most social networks are quite sparse. Graph densities of 1-2% are not unusual for many social relations. This means your matrix has lots of zeros in it and each of those zeros occupies the same amount of memory as the ones. A smarter way to represent data such as those contained in a sociomatrix is to capitalize on the sparseness and simply indicate the location of non-zero entries. There are a number of tools for <strong>sparse-matrix</strong> representation for high-performance computing. Interestingly, probably the most useful representation of network data is essentially a sparse-matrix format, known in social network analysis as an <em>edgelist</em>. At its minimum, an edgelist is a two-column matrix. Column one contains the ID for egos, while the second column contains the IDs for the egos’ respective alters.</p>
+</section>
+<section id="importing-data-to-r" class="level2" data-number="3.2">
+<h2 data-number="3.2" class="anchored" data-anchor-id="importing-data-to-r"><span class="header-section-number">3.2</span> Importing Data to <code>R</code></h2>
+<p>Getting your network data into the right format to analyze it can be a surprisingly difficult task that is not often addressed in social network analysis textbooks and courses. Here we go over some of the basics of formatting and importing network data.</p>
+<p>For this tutorial, we use networks of support between Hogwarts students, as coded by <a href="http://file.scirp.org/Html/4-2310131_33365.htm">Bossart and Meidert (2013)</a>. Their data for the first six Harry Potter books are available to download <a href="http://www.stats.ox.ac.uk/~snijders/siena/HarryPotterData.html">from Tom Snijders’ Siena page at Oxford</a>. These unvalued networks contains a directed tie between two Hogwarts students if one student provided verbal support to the other. We’ve reformatted the data to illustrate a couple different methods for handling data. Download our version of the student attribute data, the book-five edgelist, and the book-five sociomatrix.</p>
+</section>
+<section id="edgelists" class="level2" data-number="3.3">
+<h2 data-number="3.3" class="anchored" data-anchor-id="edgelists"><span class="header-section-number">3.3</span> Edgelists</h2>
+<p>An <strong>edgelist</strong> is usually formatted as a table where the first two columns contain the IDs of a pair of nodes in the network that have a tie between them. Optional additional columns may contain properties of the relationship between the nodes (e.g., the value of a tie). Any pair of nodes that does not have a tie between them is usually not included in an edgelist. This property is what makes edgelists a more efficient network data storage format than sociomatrices (see below). Unobserved edges can be encoded in edgelist format by including “NA” in the value column. Here’s an example of a simple edgelist table with a value column:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">require</span>(igraph)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(knitr)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>p1 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Harry"</span>, <span class="st">"Harry"</span>, <span class="st">"Hermione"</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>p2 <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Hermione"</span>, <span class="st">"Ron"</span>, <span class="st">"Ron"</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>values <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">5</span>,<span class="dv">6</span>,<span class="dv">5</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>schoolmodel <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(p1, p2, values)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(schoolmodel) <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Ego"</span>, <span class="st">"Alter"</span>, <span class="st">"Value"</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(schoolmodel)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Ego</th>
+<th style="text-align: left;">Alter</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Harry</td>
+<td style="text-align: left;">Hermione</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Harry</td>
+<td style="text-align: left;">Ron</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Hermione</td>
+<td style="text-align: left;">Ron</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The columns in an edgelist table are usually ordered “Ego” (often the person who completed the interview or who was the subject of a focal follow) followed by “Alter” (the person that the focal individual named or interacted with). In the case of undirected network data, the ordering of these columns does not matter, but in directed data, it does. <code>igraph</code> and <code>statnet</code> software will encode directed edgelist data with the arrow pointing from the first to the second column, so if the ties you recorded have reversed directionality from ego to alter (e.g., the alter gave something to ego) you should flip the order of the columns before converting the data to a network in order to get the edges properly directed (if you want your network to show the direction that support flows in the network). Most directed ties are straightforward to interpret but sometimes it gets complicated, depending on your research design.</p>
+<p>The final column in our imaginary edgelist contains a value for the edge. It might be the number of years the pair have known each other, or some measure of the strength or quality of their relationship.</p>
+<section id="creating-your-edgelist" class="level4" data-number="3.3.0.1">
+<h4 data-number="3.3.0.1" class="anchored" data-anchor-id="creating-your-edgelist"><span class="header-section-number">3.3.0.1</span> Creating your edgelist</h4>
+<p>A critical first step in constructing an edgelist is to ensure that all individuals in the dataset have unique identifiers. Note that names, even first and last names together, are frequently not unique identifiers, even in relatively small communities. Using some form of ID number or a code generated using a combination of individual characteristics (e.g., initials, location, last four digits of their telephone number) is safer. Implementing a good system for obtaining uniquely identifying information about both egos and alters at the beginning of data collection is important for avoiding serious entity resolution problems later on.</p>
+<p>To code up an edgelist from fieldnotes or other unstructured datasets, each time you find a tie between two individuals, simply enter a row with their ID numbers into the edgelist, in the correct order. If the same two individuals are observed to interact multiple times (which may or may not be possible depending on your study design), the best procedure is to record an additional edge in your edgelist every time that interaction is observed, and to maintain an additional column with the date and/or time the interaction was observed, or some other identifying information. It is easy to aggregate or remove these duplicates in <code>R</code> at later stages.</p>
+<p>Here’s a few examples of supportive interactions between Hogwarts students, and how I would code them up as support ties:</p>
+<ul>
+<li>“Oh, yes,” said Luna [to Harry], “I’ve been able to see them since my first day here. They’ve always pulled the carriages. Don’t worry. You’re just as sane as I am.” Chapter 10, p.&nbsp;180</li>
+<li>“Harry, you’re the best in the year at Defence against the Dark Arts,” said Hermione. Chapter 15, p.&nbsp;292</li>
+<li>“That was quite good,” Harry lied, but when she [Cho] raised her eyebrows he said, “Well, no, it was lousy, but I know you can do it propoerly, I was watching from over there.” Chapter 18, p.&nbsp;350</li>
+</ul>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>From <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Luna Lovegood"</span>, <span class="st">"Hermione Granger"</span>, <span class="st">"Harry James Potter"</span>) </span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>To <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Harry James Potter"</span>, <span class="st">"Harry James Potter"</span>, <span class="st">"Cho Chang"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>Chapter <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">15</span>, <span class="dv">18</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>Page <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">180</span>, <span class="dv">292</span>, <span class="dv">350</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>supegs <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(From, To, Chapter, Page)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(supegs)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<table class="caption-top table table-sm table-striped small">
+<thead>
+<tr class="header">
+<th style="text-align: left;">From</th>
+<th style="text-align: left;">To</th>
+<th style="text-align: right;">Chapter</th>
+<th style="text-align: right;">Page</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Luna Lovegood</td>
+<td style="text-align: left;">Harry James Potter</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">180</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Hermione Granger</td>
+<td style="text-align: left;">Harry James Potter</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">292</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Harry James Potter</td>
+<td style="text-align: left;">Cho Chang</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;">350</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<p>The columns “Chapter” and “Page” might not be necessary for any analysis we want to do, but they help us find the original data again in the future, in case we needed to double-check something, and they also allow us to distinguish duplicate ties between characters. If we were coding such data for a real project, we would probably also record some details about the specific nature and nature of the interaction.</p>
+<p>A similar procedure could be used to code up networks from field notes, although, obviously, you will have to make careful decisions about how to classify interactions, and about how you are sampling interactions among individuals. Such decisions should usually be made <em>a priori</em> (ideally with the benefit of a pilot study). If you are encoding relations that you view as constituting different networks, the easiest solution is usually to maintain separate edgelists for each type of relation.</p>
+<p>As a side note here, we cannot stress enough how important your sampling of interactions in a network is to the conclusions that you can draw from the data. For example, although the Harry Potter data we’re examining here is a complete sample of student support interactions in the books, if this were a real ethnographic study of support ties among students in a school, the data would have a severe sampling bias. This is because this data set only contains interactions among individuals who occur in the presence of Harry Potter. It’s essentially as if we did a very long focal follow on Harry. We don’t know what the students might say to each other when Harry isn’t around; so we can almost be certain that this network will show that Gryffindors are more supportive of each other than Slytherins are. Slytherins might actually be very supportive of each other, but because we’ve only sampled what Harry experiences, the sample is biased towards interactions between Gryffindors and of course, interactions with Harry himself. Although this may seem like a silly example, this is actually an important point to remember for any fieldworker planning to construct networks from observational data. How do your research participants (human or otherwise) interact when you’re not around? Like Harry Potter, you are the center of your own universe and the interactions you observe may not be a representative sample. You need to carefully design your study and sampling strategy to address these potential biases (see <span class="citation" data-cites="altmann1974">Altmann (<a href="references.html#ref-altmann1974" role="doc-biblioref">1974</a>)</span> for a great discussion of these issues).</p>
+<p>Finally, if your edgelist is based on a name generator or other survey-based network data collection method, it should be straightforward to generate an edgelist—the main difficulty with these methods is usually entity resolution.</p>
+</section>
+<section id="importing-an-edgelist" class="level3" data-number="3.3.1">
+<h3 data-number="3.3.1" class="anchored" data-anchor-id="importing-an-edgelist"><span class="header-section-number">3.3.1</span> Importing an edgelist</h3>
+<p>Usually, you will save your edgelist as a tab- or comma-delimited file (.txt or .csv) and then import it to <code>R</code>.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>hp5edges <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"data/hp5edgelist.txt"</span>, <span class="at">sep=</span><span class="st">"</span><span class="sc">\t</span><span class="st">"</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="co">#take a look</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(hp5edges)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>         X.From.              X.To.
+1 Alicia Spinnet     Alicia Spinnet
+2 Alicia Spinnet   Angelina Johnson
+3 Alicia Spinnet       Fred Weasley
+4 Alicia Spinnet     George Weasley
+5 Alicia Spinnet Harry James Potter
+6 Alicia Spinnet         Katie Bell</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">#convert to an igraph network</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>hp5edgesmat <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(hp5edges) <span class="co">#igraph wants our data in matrix format</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>hp5net <span class="ot">&lt;-</span> <span class="fu">graph_from_edgelist</span>(hp5edgesmat, <span class="at">directed=</span><span class="cn">TRUE</span>)</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co">#extract first names from list of names to make nicer labels. </span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="do">##FYI this is insane R notation to extract elements from a list, fear not if you don't get it</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>firsts <span class="ot">&lt;-</span> <span class="fu">unlist</span>(<span class="fu">lapply</span>(<span class="fu">strsplit</span>(<span class="fu">V</span>(hp5net)<span class="sc">$</span>name,  <span class="st">" "</span>), <span class="st">'[['</span>, <span class="dv">1</span>))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">#let's take a look</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hp5net, <span class="at">vertex.shape=</span><span class="st">"none"</span>, <span class="at">vertex.label.cex=</span><span class="fl">0.6</span>, <span class="at">edge.arrow.size=</span><span class="fl">0.4</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>     <span class="at">vertex.label=</span>firsts, <span class="at">layout=</span>layout.kamada.kawai)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-3-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Nice. Harry is in the center of the network, as we might expect. But there are lots of self-loops that make the graph hard to read. It’s great that Hogwarts students seem to support themselves, but we are more interested in when they support others.</p>
+<p><strong>Removing loops</strong></p>
+<p>The function <code>simplify()</code> in <code>igraph</code> handily removes self-loops from a network.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>hp5netsimple <span class="ot">&lt;-</span> <span class="fu">simplify</span>(hp5net)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hp5netsimple, <span class="at">vertex.shape=</span><span class="st">"none"</span>,<span class="at">vertex.label.cex=</span><span class="fl">0.7</span>, <span class="at">edge.arrow.size=</span><span class="fl">0.4</span>,</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>     <span class="at">vertex.label=</span>firsts, <span class="at">layout=</span>layout.kamada.kawai)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-4-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Adding isolates not in the edgelist</strong></p>
+<p>A flaw in the edgelist format is that nodes that are isolates are not listed in the edgelist. So, if the network contains isolates, these must be added afterwards. There are several characters who appear in Book 5 who do not have any ties in the network:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>book5isolates <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Lavender Brown"</span>, <span class="st">"Millicent Bulstrode"</span>, <span class="st">"Michael Corner"</span>, </span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>                   <span class="st">"Roger Davies"</span>, <span class="st">"Theodore Nott"</span>, <span class="st">"Zacharias Smith"</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>hp5netfull <span class="ot">&lt;-</span> <span class="fu">add_vertices</span>(hp5netsimple, <span class="at">nv=</span><span class="fu">length</span>(book5isolates), <span class="at">attr=</span><span class="fu">list</span>(<span class="at">name=</span>book5isolates))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co">#note that here we add as many vertices as in our list of isolates, and assign them the attribute "name" which is stored in our list of isolates</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="co">#regenerate our list of first names to update it to include these new characters</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>firsts <span class="ot">&lt;-</span> <span class="fu">unlist</span>(<span class="fu">lapply</span>(<span class="fu">strsplit</span>(<span class="fu">V</span>(hp5netfull)<span class="sc">$</span>name,  <span class="st">" "</span>), <span class="st">'[['</span>, <span class="dv">1</span>))</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hp5netfull, <span class="at">vertex.shape=</span><span class="st">"none"</span>, <span class="at">vertex.label.cex=</span><span class="fl">0.6</span>, <span class="at">edge.arrow.size=</span><span class="fl">0.4</span>, <span class="at">vertex.label=</span>firsts, <span class="at">layout=</span>layout.kamada.kawai)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-5-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Duplicate ties</strong></p>
+<p>A common problem is that you might have an edgelist where the same edges are present more than once. For instance, you might have observed two monkeys groom each other on multiple occasions, and recorded each occurrence separately; or, if you interviewed both the ego and alter, the same tie might appear more than once (e.g., Ron said he was friends with Harry, and Harry reported the same thing).</p>
+<p>If you just want to remove duplicate edges, you can use the same <code>simplify()</code> functions used above to remove self-loops. But, you might prefer to count the number of times an edge appeared and use it as an edge value.</p>
+<p>Let’s add some duplicates edges to our Book 5 edgelist, then use the <code>aggregate()</code> functions to count occurrences.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>hp5newedges <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="fu">rbind</span>(hp5edges, <span class="fu">c</span>(<span class="st">"Harry James Potter"</span>, <span class="st">"Ronald Weasley"</span>), </span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>                                <span class="fu">c</span>(<span class="st">"Ronald Weasley"</span>, <span class="st">"Harry James Potter"</span>), </span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>                                <span class="fu">c</span>(<span class="st">"Hermione Granger"</span>, <span class="st">"Ronald Weasley"</span>), </span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>                                <span class="fu">c</span>(<span class="st">"Hermione Granger"</span>, <span class="st">"Harry James Potter"</span>), </span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                                <span class="fu">c</span>(<span class="st">"Hermione Granger"</span>, <span class="st">"Harry James Potter"</span>)))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="co">#this takes a list of ones and takes the sum of them for each unique row in the edgelist</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>hp5edgeweights <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(<span class="fu">list</span>(<span class="at">count=</span><span class="fu">rep</span>(<span class="dv">1</span>,<span class="fu">nrow</span>(hp5newedges))), hp5newedges, <span class="at">FUN=</span>sum)</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="co">#take a look at the edges that appear more than once</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>hp5edgeweights[<span class="fu">which</span>(hp5edgeweights<span class="sc">$</span>count<span class="sc">&gt;</span><span class="dv">1</span>),]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>               X.From.              X.To. count
+81    Hermione Granger Harry James Potter     3
+88      Ronald Weasley Harry James Potter     2
+139 Harry James Potter     Ronald Weasley     2
+140   Hermione Granger     Ronald Weasley     2</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">#create a network and assign the counts as an edge weight</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>hp5netweight <span class="ot">&lt;-</span> <span class="fu">graph_from_edgelist</span>(<span class="fu">as.matrix</span>(hp5edgeweights[,<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>]), <span class="at">directed=</span><span class="cn">TRUE</span>)</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">E</span>(hp5netweight)<span class="sc">$</span>weight <span class="ot">&lt;-</span> hp5edgeweights<span class="sc">$</span>count</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>Then you can proceed to remove self-loops and add isolates, as before; and use the edge weight attribute in plotting and analysis.</p>
+<section id="loading-up-individual-attributes" class="level4" data-number="3.3.1.1">
+<h4 data-number="3.3.1.1" class="anchored" data-anchor-id="loading-up-individual-attributes"><span class="header-section-number">3.3.1.1</span> Loading up individual attributes</h4>
+<p>Normally, in addition to your edgelist (and possibly, edge values) you will have a table of attributes for the nodes in your network; variables like age and gender, for example. Loading these data is just like importing any other data in <code>R</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>attributes <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/hpindividuals.csv"</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(attributes)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>  id                   name schoolyear gender house
+1 12         Demelza Robins       1993      2     1
+2  3       Angelina Johnson       1989      2     1
+3 34            Lucian Bole       1988      1     4
+4 13         Dennis Creevey       1994      1     1
+5 56         Ronald Weasley       1991      1     1
+6 28 Justin Finch-Fletchley       1991      1     2</code></pre>
+</div>
+</div>
+<p>This table appears to contain individuals who are not in the Book 5 network. Let’s use the <code>%in%</code> operator to extract just the individuals in the Book 5 network from our attributes dataframe.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>book5students <span class="ot">&lt;-</span> attributes[attributes<span class="sc">$</span>name <span class="sc">%in%</span> <span class="fu">V</span>(hp5netfull)<span class="sc">$</span>name,]</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co">#then reorder the attributes to match the order that the individuals appear as network vertices</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>book5students <span class="ot">&lt;-</span> book5students[<span class="fu">match</span>(<span class="fu">V</span>(hp5netfull)<span class="sc">$</span>name, book5students<span class="sc">$</span>name), ]</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="co">#now we can simply assign the dataframe columns as vertex attributes, e.g., </span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(hp5netfull)<span class="sc">$</span>house <span class="ot">&lt;-</span> book5students<span class="sc">$</span>house</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="co">#but let's use a factor to get nice colours</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>housecolours <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"firebrick"</span>, <span class="st">"darkgoldenrod"</span>, <span class="st">"darkslateblue"</span>, <span class="st">"darkgreen"</span>)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(hp5netfull)<span class="sc">$</span>housecolours <span class="ot">&lt;-</span><span class="fu">as.character</span>(<span class="fu">factor</span>(book5students<span class="sc">$</span>house, <span class="at">levels=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">labels=</span>housecolours))</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hp5netfull, <span class="at">vertex.shape=</span><span class="st">"none"</span>, <span class="at">vertex.label.color=</span><span class="fu">V</span>(hp5netfull)<span class="sc">$</span>housecolours, <span class="at">vertex.label.cex=</span><span class="fl">0.6</span>, <span class="at">edge.arrow.size=</span><span class="fl">0.3</span>, <span class="at">vertex.label=</span>firsts, <span class="at">layout=</span>layout.kamada.kawai)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-8-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sociomatrices" class="level3" data-number="3.3.2">
+<h3 data-number="3.3.2" class="anchored" data-anchor-id="sociomatrices"><span class="header-section-number">3.3.2</span> Sociomatrices</h3>
+<p>Network data may also be formatted as a <strong>sociomatrix</strong>, which is a square matrix where the rows and columns represent individuals in the network and the cell values represent the ties between them (valued or 0/1 for unvalued). In general, it is impractical to record data in this format. In most cases, trying to record data in a sociomatric means you will be constantly scrambling to add more columns and rows that will be mostly filled with zeroes. Much better to maintain a list of individuals and edges as they appear.</p>
+<p>Sociomatrices are more useful when there is a non-zero value in most cells (i.e., the data are not sparse). Such is the case when the relationship between nodes involves some kind of distance metric (e.g., physical distance between households or relatedness coefficients). Distance matrices like these are very useful to include as edge covariates in an ERGM, for example, but you will not usually generate such matrices by hand. Instead, you will likely generate these matrices in <code>R</code> or some other software program using calculations based off other data (e.g., latitude and longitude coordinates).</p>
+<p>Here’s how to import a sociomatrix (and get it correctly lined up with your attribute data).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read in data</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>hp5df <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"data/hp5matrix.txt"</span>, <span class="at">sep=</span><span class="st">"</span><span class="sc">\t</span><span class="st">"</span>, <span class="at">header=</span><span class="cn">FALSE</span>) <span class="co">#note that this file has no row or column names</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="co">#inspect it</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a><span class="fu">head</span>(hp5df)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>                                                                                                                               V1
+1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+3 0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 1 1 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1 0 0 0
+5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(hp5df)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 64  1</code></pre>
+</div>
+</div>
+<p>Uh-oh, <code>R</code> thinks our data frame has only one column. That’s not right. Taking a look at the data in a spreadsheet viewer suggests maybe this dataset is formatted differently. Let’s try a different separator when we read in the data.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">#read in data</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>hp5df <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"data/hp5matrix.txt"</span>, <span class="at">sep=</span><span class="st">" "</span>, <span class="at">header=</span><span class="cn">FALSE</span>) </span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co">#inspect</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(hp5df) <span class="co">#much better</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 64 64</code></pre>
+</div>
+</div>
+<p>Now the data are loaded correctly but we still have a problem. This sociomatrix has dimensions of 64x64, meaning there are 64 students in the network, but from before, we know that only 34 students actually appear in Book 5. This discrepancy is because Bossart and Meidert included all students who appeared in support relationships in ANY of the first six books so that they could do a temporal analysis. We’d prefer to just look at the students who appear in Book 5, so we need to remove these other students.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co">#start by adding row and column names to our sociomatrix</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co">#we know from context that the students in this sociomatrix are ordered by ID number</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>studentsIDs <span class="ot">&lt;-</span> <span class="fu">sort</span>(attributes<span class="sc">$</span>id) <span class="co">#get an ordered list of students IDS</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="fu">colnames</span>(hp5df) <span class="ot">&lt;-</span> <span class="fu">rownames</span>(hp5df) <span class="ot">&lt;-</span> studentsIDs <span class="co">#assign them as row/col names of the sociomatrix</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="co">#extract out the students based on our list of individuals from Book 5</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>hp5only <span class="ot">&lt;-</span> hp5df[book5students<span class="sc">$</span>id, book5students<span class="sc">$</span>id]</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="co">#note that this operation conveniently put the students in the same order as our attributes table from before</span></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a><span class="co">#now we can make our network</span></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>hp5mat <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(hp5only)</span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>hp5net2 <span class="ot">&lt;-</span> <span class="fu">graph_from_adjacency_matrix</span>(hp5mat)</span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="co">#get first names again</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>firsts2 <span class="ot">&lt;-</span> <span class="fu">unlist</span>(<span class="fu">lapply</span>(<span class="fu">strsplit</span>(<span class="fu">as.character</span>(book5students<span class="sc">$</span>name),  <span class="st">" "</span>), <span class="st">'[['</span>, <span class="dv">1</span>))</span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(hp5net2, <span class="at">vertex.shape=</span><span class="st">"none"</span>, <span class="at">vertex.label.cex=</span><span class="fl">0.6</span>, <span class="at">edge.arrow.size=</span><span class="fl">0.3</span>,</span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>     <span class="at">vertex.label=</span>firsts2, <span class="at">layout=</span>layout.kamada.kawai)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-11-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now we can proceed as before to remove self-loops and assign attributes.</p>
+</section>
+</section>
+<section id="from-affiliation-data-to-a-network-bipartite-networks" class="level1" data-number="4">
+<h1 data-number="4"><span class="header-section-number">4</span> From affiliation data to a network (bipartite networks)</h1>
+<p>Sometimes networks may be generated from data on the presence or absence of individuals at certain place or time. Sociomatrices are square. If there are <span class="math inline">\(n\)</span> individuals in the sample, the resulting sociomatrix will be of rank <span class="math inline">\(n \times n\)</span>. When you have matrix where you observe <span class="math inline">\(n\)</span> people at <span class="math inline">\(k\)</span> events or associated with <span class="math inline">\(k\)</span> institutions, the resulting matrix representing these relationships will be <span class="math inline">\(n \times k\)</span>, which will not necessarily be square. This matrix is known as an <strong>incidence</strong> or <strong>affiliation matrix</strong>. To convert an affiliation (person-by-event) matrix to a person-to-person network, simply multiply the affiliation matrix by its transpose.</p>
+<p>Before doing this though, carefully consider what an affiliation matrix means in terms of relationships between persons. Not all group, place, or event affiliations correspond to relationships between persons that are meaningful with respect to your research question.</p>
+<section id="dual-networks" class="level2" data-number="4.1">
+<h2 data-number="4.1" class="anchored" data-anchor-id="dual-networks"><span class="header-section-number">4.1</span> Dual Networks</h2>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a>davismat <span class="ot">&lt;-</span> <span class="fu">as.matrix</span>(<span class="fu">read.table</span>(<span class="st">"data/davismat.txt"</span>,<span class="at">header=</span><span class="cn">TRUE</span>))</span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a>southern <span class="ot">&lt;-</span> <span class="fu">graph_from_incidence_matrix</span>(davismat)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning: `graph_from_incidence_matrix()` was deprecated in igraph 1.6.0.
+ℹ Please use `graph_from_biadjacency_matrix()` instead.</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>southern</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>IGRAPH 8163e36 UN-B 32 89 -- 
++ attr: type (v/l), name (v/c)
++ edges from 8163e36 (vertex names):
+ [1] EVELYN   --E1 EVELYN   --E2 EVELYN   --E3 EVELYN   --E4 EVELYN   --E5
+ [6] EVELYN   --E6 EVELYN   --E8 EVELYN   --E9 LAURA    --E1 LAURA    --E2
+[11] LAURA    --E3 LAURA    --E5 LAURA    --E6 LAURA    --E7 LAURA    --E8
+[16] THERESA  --E2 THERESA  --E3 THERESA  --E4 THERESA  --E5 THERESA  --E6
+[21] THERESA  --E7 THERESA  --E8 THERESA  --E9 BRENDA   --E1 BRENDA   --E3
+[26] BRENDA   --E4 BRENDA   --E5 BRENDA   --E6 BRENDA   --E7 BRENDA   --E8
+[31] CHARLOTTE--E3 CHARLOTTE--E4 CHARLOTTE--E5 CHARLOTTE--E7 FRANCES  --E3
+[36] FRANCES  --E5 FRANCES  --E6 FRANCES  --E8 ELEANOR  --E5 ELEANOR  --E6
++ ... omitted several edges</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(southern)<span class="sc">$</span>type</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code> [1] FALSE FALSE FALSE FALSE FALSE FALSE FALSE FALSE FALSE FALSE FALSE FALSE
+[13] FALSE FALSE FALSE FALSE FALSE FALSE  TRUE  TRUE  TRUE  TRUE  TRUE  TRUE
+[25]  TRUE  TRUE  TRUE  TRUE  TRUE  TRUE  TRUE  TRUE</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(southern)<span class="sc">$</span>shape <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"circle"</span>,<span class="dv">18</span>), <span class="fu">rep</span>(<span class="st">"square"</span>,<span class="dv">14</span>))   </span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(southern)<span class="sc">$</span>color <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"blue"</span>,<span class="dv">18</span>), <span class="fu">rep</span>(<span class="st">"red"</span>, <span class="dv">14</span>))</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(southern, <span class="at">layout=</span>layout.bipartite)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-12-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>For perhaps obvious reasons, one typically doesn’t see a lot of bipartite graph plots. It is difficult to see the relational dependencies that are present in such a plot and we are often interested not in the bipartite structure itself but in the relationships that are induced by such a structure. For instance, we may be interested in the political or social opportunities afforded two actors by attending a common social event. By two actors, <span class="math inline">\(i\)</span> and <span class="math inline">\(j\)</span> attending the same party (i.e., having mutual ties to <span class="math inline">\(k\)</span>), we can imagine them having a social relationship which is induced by the shared event. <span class="citation" data-cites="breiger1974">Breiger (<a href="references.html#ref-breiger1974" role="doc-biblioref">1974</a>)</span> wrote about this in his classic paper on the duality of people and groups. Breiger notes, groups and individuals entail a type of duality:</p>
+<blockquote class="blockquote">
+<p>think of each tie between two groups as a set of persons who form the ‘intersection’ of the groups’ memberships. In the dual case, think of each membership tie between two persons as the set of groups in the ‘intersection’ of their individual affiliations.” (Breiger 1974: 182).</p>
+</blockquote>
+<p>Breiger, in fact, analyzed the Davis Southern Women data set. Given an <span class="math inline">\(n \times k\)</span> incidence matrix <span class="math inline">\(\mathbf{X}\)</span>, where there are <span class="math inline">\(n\)</span> actors and <span class="math inline">\(k\)</span> “events” with which actors are associated (<span class="math inline">\(x_{ij}=1\)</span> means that actor <span class="math inline">\(i\)</span> participated in event <span class="math inline">\(j\)</span>), we can perform a projection to acquire the induced sociomatrix <span class="math inline">\(\mathbf{A}\)</span> in which a tie indicates that two actors share a common event.</p>
+<p><span class="math display">\[ \mathbf{A} = \mathbf{X}\, \mathbf{X}^T. \]</span></p>
+<p>That is, the sociomatrix is simply the product of the bipartite graph <span class="math inline">\(\mathbf{X}\)</span> and its transpose. Remember that the rules of matrix multiplication show that the rank of the product of a conformable matrix multiplication is the outer dimensions of the matrices being multiplied. In this case, we are multiplying a <span class="math inline">\(n \times k\)</span> and its transpose which has dimensions <span class="math inline">\(k \times n\)</span>. Thus, the resulting matrix is <span class="math inline">\(n \times n\)</span>. It is a square matrix associating actors according to a specific social relation (i.e., sharing an event). In other words, it is a sociomatrix.</p>
+<p>In a parallel fashion, we can construct a matrix which associates events with each other – i.e., two events share an edge if they share at least one actor in common.</p>
+<p><span class="math display">\[ \mathbf{E} = \mathbf{X}^T\, \mathbf{X}. \]</span></p>
+<p>So, to get the <span class="math inline">\(18 \times 18\)</span> matrix of women co-attendance, do some matrix multiplication matrix multiplication by <code>%*%</code> (inner product). To calculate the inner product, the inner dimensions must match and the resulting matrix has outer dimensions (in this case) of <span class="math inline">\(18 \times 14 \cdot 14 \times 18 \Rightarrow 18 \times 18\)</span> (i.e., person-by-person).</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb28"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Sociomatrix</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a>(f2f <span class="ot">&lt;-</span> davismat <span class="sc">%*%</span> <span class="fu">t</span>(davismat))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>          EVELYN LAURA THERESA BRENDA CHARLOTTE FRANCES ELEANOR PEARL RUTH
+EVELYN         8     6       7      6         3       4       3     3    3
+LAURA          6     7       6      6         3       4       4     2    3
+THERESA        7     6       8      6         4       4       4     3    4
+BRENDA         6     6       6      7         4       4       4     2    3
+CHARLOTTE      3     3       4      4         4       2       2     0    2
+FRANCES        4     4       4      4         2       4       3     2    2
+ELEANOR        3     4       4      4         2       3       4     2    3
+PEARL          3     2       3      2         0       2       2     3    2
+RUTH           3     3       4      3         2       2       3     2    4
+VERNE          2     2       3      2         1       1       2     2    3
+MYRNA          2     1       2      1         0       1       1     2    2
+KATHERINE      2     1       2      1         0       1       1     2    2
+SYLVIA         2     2       3      2         1       1       2     2    3
+NORA           2     2       3      2         1       1       2     2    2
+HELEN          1     2       2      2         1       1       2     1    2
+DOROTHY        2     1       2      1         0       1       1     2    2
+OLIVIA         1     0       1      0         0       0       0     1    1
+FLORA          1     0       1      0         0       0       0     1    1
+          VERNE MYRNA KATHERINE SYLVIA NORA HELEN DOROTHY OLIVIA FLORA
+EVELYN        2     2         2      2    2     1       2      1     1
+LAURA         2     1         1      2    2     2       1      0     0
+THERESA       3     2         2      3    3     2       2      1     1
+BRENDA        2     1         1      2    2     2       1      0     0
+CHARLOTTE     1     0         0      1    1     1       0      0     0
+FRANCES       1     1         1      1    1     1       1      0     0
+ELEANOR       2     1         1      2    2     2       1      0     0
+PEARL         2     2         2      2    2     1       2      1     1
+RUTH          3     2         2      3    2     2       2      1     1
+VERNE         4     3         3      4    3     3       2      1     1
+MYRNA         3     4         4      4    3     3       2      1     1
+KATHERINE     3     4         6      6    5     3       2      1     1
+SYLVIA        4     4         6      7    6     4       2      1     1
+NORA          3     3         5      6    8     4       1      2     2
+HELEN         3     3         3      4    4     5       1      1     1
+DOROTHY       2     2         2      2    1     1       2      1     1
+OLIVIA        1     1         1      1    2     1       1      2     2
+FLORA         1     1         1      1    2     1       1      2     2</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb30"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a>gf2f <span class="ot">&lt;-</span> <span class="fu">graph_from_adjacency_matrix</span>(f2f, <span class="at">mode=</span><span class="st">"undirected"</span>, <span class="at">diag=</span><span class="cn">FALSE</span>)</span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>gf2f <span class="ot">&lt;-</span> <span class="fu">simplify</span>(gf2f)</span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gf2f, <span class="at">vertex.color=</span><span class="st">"skyblue2"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-13-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>The elements of the matrix count the number of mutual events the row and column individual share. The diagonal elements of the matrix count the number of events attended by that individual. Who is the most central in this dense graph?</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb31"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a>cb <span class="ot">&lt;-</span> igraph<span class="sc">::</span><span class="fu">betweenness</span>(gf2f)</span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="co"># simple function to rescale values in range [a b] to [c d]</span></span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a><span class="co"># this is very useful for scaling vertex size for visualization</span></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a>rescale <span class="ot">&lt;-</span> <span class="cf">function</span>(x,a,b,c,d) c <span class="sc">+</span> (x<span class="sc">-</span>a)<span class="sc">/</span>(b<span class="sc">-</span>a)<span class="sc">*</span>(d<span class="sc">-</span>c)</span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gf2f,<span class="at">vertex.size=</span><span class="fu">rescale</span>(cb,<span class="dv">0</span>, <span class="fl">1.38</span>, <span class="dv">5</span>, <span class="dv">20</span>), <span class="at">vertex.color=</span><span class="st">"skyblue2"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Turns out that there isn’t actually that much variation in centrality. Now events:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb32"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="do">### this gives you the number of women at each event (diagonal) or mutually at 2 events</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a>(e2e <span class="ot">&lt;-</span> <span class="fu">t</span>(davismat) <span class="sc">%*%</span> davismat)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>    E1 E2 E3 E4 E5 E6 E7 E8 E9 E10 E11 E12 E13 E14
+E1   3  2  3  2  3  3  2  3  1   0   0   0   0   0
+E2   2  3  3  2  3  3  2  3  2   0   0   0   0   0
+E3   3  3  6  4  6  5  4  5  2   0   0   0   0   0
+E4   2  2  4  4  4  3  3  3  2   0   0   0   0   0
+E5   3  3  6  4  8  6  6  7  3   0   0   0   0   0
+E6   3  3  5  3  6  8  5  7  4   1   1   1   1   1
+E7   2  2  4  3  6  5 10  8  5   3   2   4   2   2
+E8   3  3  5  3  7  7  8 14  9   4   1   5   2   2
+E9   1  2  2  2  3  4  5  9 12   4   3   5   3   3
+E10  0  0  0  0  0  1  3  4  4   5   2   5   3   3
+E11  0  0  0  0  0  1  2  1  3   2   4   2   1   1
+E12  0  0  0  0  0  1  4  5  5   5   2   6   3   3
+E13  0  0  0  0  0  1  2  2  3   3   1   3   3   3
+E14  0  0  0  0  0  1  2  2  3   3   1   3   3   3</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb34"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a>ge2e <span class="ot">&lt;-</span> <span class="fu">graph_from_adjacency_matrix</span>(e2e, <span class="at">mode=</span><span class="st">"undirected"</span>, <span class="at">diag=</span><span class="cn">FALSE</span>)</span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a>ge2e <span class="ot">&lt;-</span> <span class="fu">simplify</span>(ge2e)</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(ge2e, <span class="at">vertex.color=</span><span class="st">"skyblue2"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-15-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<section id="visualizing-incidence-matrices" class="level3" data-number="4.1.1">
+<h3 data-number="4.1.1" class="anchored" data-anchor-id="visualizing-incidence-matrices"><span class="header-section-number">4.1.1</span> Visualizing Incidence Matrices</h3>
+<p>The “Spy Matrix” is a handy way to visualize the overall structure of a matrix. These visualizations are particularly useful for incidence matrices for bipartite graphs. Define a function <code>spyR()</code>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb35"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a>spyR <span class="ot">&lt;-</span> <span class="cf">function</span>(X, <span class="at">pixcol=</span><span class="fu">c</span>(<span class="st">"white"</span>,<span class="st">"black"</span>), <span class="at">xl=</span><span class="st">""</span>,<span class="at">yl=</span><span class="st">""</span>,</span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a>                 <span class="at">draw.labs=</span><span class="cn">FALSE</span>,<span class="at">labs=</span><span class="cn">NA</span>,<span class="at">box=</span><span class="cn">TRUE</span>,<span class="at">las=</span><span class="dv">2</span>){</span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>        s <span class="ot">&lt;-</span> <span class="fu">dim</span>(X)</span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>        x <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>s[<span class="dv">1</span>]</span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a>        y <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>s[<span class="dv">2</span>]</span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a>        yr <span class="ot">&lt;-</span> <span class="fu">rev</span>(y)</span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>        Xr <span class="ot">&lt;-</span> <span class="fu">t</span>(X)[,yr]</span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>        <span class="fu">image</span>(x,y,Xr,<span class="at">col=</span>pixcol,<span class="at">axes=</span><span class="cn">FALSE</span>,<span class="at">xlab=</span>xl,<span class="at">ylab=</span>yl,<span class="at">asp=</span><span class="cn">NA</span>)</span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(draw.labs){</span>
+<span id="cb35-10"><a href="#cb35-10" aria-hidden="true" tabindex="-1"></a>                <span class="fu">axis</span>(<span class="dv">1</span>,<span class="at">at=</span>labs,<span class="at">labels=</span>labs,<span class="at">tick=</span><span class="cn">FALSE</span>)</span>
+<span id="cb35-11"><a href="#cb35-11" aria-hidden="true" tabindex="-1"></a>                <span class="fu">axis</span>(<span class="dv">3</span>,<span class="at">at=</span>labs,<span class="at">labels=</span><span class="fu">rev</span>(labs),<span class="at">tick=</span><span class="cn">FALSE</span>)</span>
+<span id="cb35-12"><a href="#cb35-12" aria-hidden="true" tabindex="-1"></a>        }</span>
+<span id="cb35-13"><a href="#cb35-13" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span>(box) <span class="fu">box</span>()</span>
+<span id="cb35-14"><a href="#cb35-14" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>First visualize the nested incidence matrix:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb36"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>nest <span class="ot">&lt;-</span> <span class="fu">matrix</span>( <span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,</span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,</span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="at">nr=</span><span class="dv">5</span>, <span class="at">nc=</span><span class="dv">5</span>, <span class="at">byrow=</span><span class="cn">TRUE</span>)</span>
+<span id="cb36-6"><a href="#cb36-6" aria-hidden="true" tabindex="-1"></a><span class="fu">dimnames</span>(nest)[[<span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"1"</span>,<span class="st">"2"</span>,<span class="st">"3"</span>,<span class="st">"4"</span>,<span class="st">"5"</span>)</span>
+<span id="cb36-7"><a href="#cb36-7" aria-hidden="true" tabindex="-1"></a><span class="fu">dimnames</span>(nest)[[<span class="dv">2</span>]] <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"A"</span>,<span class="st">"B"</span>,<span class="st">"C"</span>,<span class="st">"D"</span>,<span class="st">"E"</span>)</span>
+<span id="cb36-8"><a href="#cb36-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb36-9"><a href="#cb36-9" aria-hidden="true" tabindex="-1"></a><span class="fu">spyR</span>(nest, <span class="at">pixcol=</span><span class="fu">c</span>(<span class="st">"white"</span>,<span class="st">"blue4"</span>))</span>
+<span id="cb36-10"><a href="#cb36-10" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(<span class="dv">3</span>,<span class="at">at=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>,<span class="at">labels=</span>LETTERS[<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>],<span class="at">tick=</span><span class="cn">FALSE</span>)</span>
+<span id="cb36-11"><a href="#cb36-11" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(<span class="dv">2</span>,<span class="at">at=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>,<span class="at">labels=</span><span class="dv">5</span><span class="sc">:</span><span class="dv">1</span>,<span class="at">tick=</span><span class="cn">FALSE</span>, <span class="at">las=</span><span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-17-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Its associated bipartite graph:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb37"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a>gnest <span class="ot">&lt;-</span> <span class="fu">graph_from_incidence_matrix</span>(nest,<span class="at">mode=</span><span class="st">"all"</span>)</span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(gnest)<span class="sc">$</span>vertex.color <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"cyan"</span>,<span class="dv">5</span>), <span class="fu">rep</span>(<span class="st">"magenta"</span>,<span class="dv">5</span>))</span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gnest, <span class="at">layout=</span><span class="fu">layout_as_bipartite</span>(gnest), </span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">vertex.color=</span><span class="fu">V</span>(gnest)<span class="sc">$</span>vertex.color, <span class="at">vertex.size=</span><span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-18-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now look at the projected graph. An <span class="math inline">\(n\)</span>-star in a bipartite graph (e.g., species 1) becomes a complete graph in the projection.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb38"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a>nums <span class="ot">&lt;-</span> nest <span class="sc">%*%</span> <span class="fu">t</span>(nest)</span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>gnums <span class="ot">&lt;-</span> <span class="fu">graph_from_adjacency_matrix</span>(nums, <span class="at">mode=</span><span class="st">'undirected'</span>, <span class="at">diag=</span><span class="cn">FALSE</span>)</span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a>gnums <span class="ot">&lt;-</span> <span class="fu">simplify</span>(gnums)</span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gnums, <span class="at">vertex.color=</span><span class="st">"cyan"</span>, <span class="at">vertex.size=</span><span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-19-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="visualizing-modular-networks" class="level3" data-number="4.1.2">
+<h3 data-number="4.1.2" class="anchored" data-anchor-id="visualizing-modular-networks"><span class="header-section-number">4.1.2</span> Visualizing Modular Networks</h3>
+<p>Completely modular network. Species A-E interact (e.g., prey upon) species 6-10 and so on. Modularity of antagonistic networks dissipates trophic cascades, which can be highly destabilizing. As above, this network has been permuted to show the structure.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb39"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a>mod  <span class="ot">&lt;-</span> <span class="fu">matrix</span>( <span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,</span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,</span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,</span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>,<span class="dv">0</span>), <span class="at">nr=</span><span class="dv">10</span>, <span class="at">nc=</span><span class="dv">10</span>, <span class="at">byrow=</span><span class="cn">TRUE</span>)</span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-12"><a href="#cb39-12" aria-hidden="true" tabindex="-1"></a><span class="fu">spyR</span>(mod, <span class="at">pixcol=</span><span class="fu">c</span>(<span class="st">"white"</span>,<span class="st">"blue4"</span>))</span>
+<span id="cb39-13"><a href="#cb39-13" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(<span class="dv">3</span>,<span class="at">at=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>,<span class="at">labels=</span>LETTERS[<span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>],<span class="at">tick=</span><span class="cn">FALSE</span>)</span>
+<span id="cb39-14"><a href="#cb39-14" aria-hidden="true" tabindex="-1"></a><span class="fu">axis</span>(<span class="dv">2</span>,<span class="at">at=</span><span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>,<span class="at">labels=</span><span class="dv">10</span><span class="sc">:</span><span class="dv">1</span>,<span class="at">tick=</span><span class="cn">FALSE</span>, <span class="at">las=</span><span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-20-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now look at the associated bipartite graph:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb40"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a>gmod <span class="ot">&lt;-</span> <span class="fu">graph_from_biadjacency_matrix</span>(mod,<span class="at">mode=</span><span class="st">"all"</span>)</span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="fu">V</span>(gmod)<span class="sc">$</span>vertex.color <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="st">"cyan"</span>,<span class="dv">10</span>), <span class="fu">rep</span>(<span class="st">"magenta"</span>,<span class="dv">10</span>))</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gmod, <span class="at">layout=</span><span class="fu">layout_as_bipartite</span>(gmod), </span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">vertex.color=</span><span class="fu">V</span>(gmod)<span class="sc">$</span>vertex.color, <span class="at">vertex.size=</span><span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-21-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>Now look at the projected graph. Disconnected components in the bipartite graph become disconnected components in in the projection, not surprisingly.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb41"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a>nums1 <span class="ot">&lt;-</span> mod <span class="sc">%*%</span> <span class="fu">t</span>(mod)</span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a>gnums1 <span class="ot">&lt;-</span> <span class="fu">graph_from_adjacency_matrix</span>(nums1, <span class="at">mode=</span><span class="st">'undirected'</span>, <span class="at">diag=</span><span class="cn">FALSE</span>)</span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a>gnums1 <span class="ot">&lt;-</span> <span class="fu">simplify</span>(gnums1)</span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(gnums1, <span class="at">vertex.color=</span><span class="st">"cyan"</span>, <span class="at">vertex.size=</span><span class="dv">20</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-22-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+</section>
+<section id="reading-a-network-from-a-data-frame" class="level1" data-number="5">
+<h1 data-number="5"><span class="header-section-number">5</span> Reading a Network from a Data Frame</h1>
+<p><code>igraph</code> has the capacity to construct a graph object from one or two data frames. It is quite convenient to use the option with two data frames, where the first is simply the edgelist for the network and the second holds all the associated vertex-covariate data. The two data frames are linked by the symbolic vertex names. This function is similar in principle to the base <code>R</code> function <code>merge</code> for joining data frames.</p>
+<p>Read in the Colorado Springs high-risk network <span class="citation" data-cites="klovdahl_etal1994">(e.g., <a href="references.html#ref-klovdahl_etal1994" role="doc-biblioref">Klovdahl et al. 1994</a>)</span> using <code>graph_from_data_frame()</code>.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb42"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a>csel <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"data/colorado_springs/edges.tsv"</span>,<span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a>csppl <span class="ot">&lt;-</span> <span class="fu">read.table</span>(<span class="st">"data/colorado_springs/nodes.tsv"</span>, <span class="at">header=</span><span class="cn">TRUE</span>)</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a>cs <span class="ot">&lt;-</span> <span class="fu">graph_from_data_frame</span>(csel,<span class="at">vertices=</span>csppl,<span class="at">directed=</span><span class="cn">FALSE</span>)</span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a>cs <span class="ot">&lt;-</span> <span class="fu">simplify</span>(cs)</span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a><span class="do">## extract just the giant component to plot</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a>cs1 <span class="ot">&lt;-</span> <span class="fu">induced_subgraph</span>(cs, <span class="fu">subcomponent</span>(cs,<span class="dv">1</span>))</span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(cs1, <span class="at">vertex.color=</span><span class="st">"skyblue2"</span>, <span class="at">vertex.size=</span><span class="dv">2</span>, <span class="at">vertex.label=</span><span class="cn">NA</span>,</span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a>     <span class="at">layout=</span><span class="fu">layout_with_fr</span>(cs1))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="data_files/figure-html/unnamed-chunk-23-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>That’s a whole lotta risk. The network is large enough and the density high enough that it is quite difficult to make out the structure of the network from such a plot. Outputting the graphic to pdf format and large size helps tremendously.</p>
+
+
+<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="ref-altmann1974" class="csl-entry" role="listitem">
+Altmann, Jeanne. 1974. <span>“Observational Study of Behavior: Sampling Methods.”</span> <em>Behaviour</em> 49: 227–65. <a href="https://doi.org/10.1163/156853974X00534">https://doi.org/10.1163/156853974X00534</a>.
+</div>
+<div id="ref-breiger1974" class="csl-entry" role="listitem">
+Breiger, Ronald L. 1974. <span>“The Duality of Persons and Groups.”</span> <em>Social Forces</em> 53 (2): 181–90. <a href="http://www.jstor.org/stable/2576011">http://www.jstor.org/stable/2576011</a>.
+</div>
+<div id="ref-klovdahl_etal1994" class="csl-entry" role="listitem">
+Klovdahl, A. S., J. J. Potterat, D. E. Woodhouse, J. B. Muth, S. Q. Muth, and W. W. Darrow. 1994. <span>“Social Networks and Infectious-Disease: The <span>Colorado-Springs</span> Study.”</span> <em>Social Science &amp; Medicine</em> 38 (1): 79–88. <a href="https://doi.org/10.1016/0277-9536(94)90302-6">https://doi.org/10.1016/0277-9536(94)90302-6</a>.
+</div>
+</div>
+</section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>There’s a good chance thay your matrix-guy uses Matlab, which, for a <a href="https://neuroplausible.com/matlab">variety of reasons</a>, is not a good language for scientific computing.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./igraph.html" class="pagination-link" aria-label="igraph">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">igraph</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./centrality.html" class="pagination-link" aria-label="Centrality">
+        <span class="nav-page-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Centrality</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

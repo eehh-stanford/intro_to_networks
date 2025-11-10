@@ -1,0 +1,489 @@
+# Exponential Random Graph Models {#sec-ergm}
+
+## What is an ERGM?
+
+-   ERGM stands for Exponential Random Graph Model
+
+-   The goal of ERGMs is to "describe parsimoniously the local selection forces that shape the global structure of a network" (Hunter et al. 2008)
+
+-   ERGMs are analogous to logistic regression: they predict the probability that a pair of nodes in a network will have a tie between them, but they have some important differences from standard regression methods
+
+-   ERGMs can be used for directed, undirected, valued, unvalued, and bipartite networks.
+
+## Why not use standard regression methods?
+
+### Some practical reasons
+
+-   ERGMs can be used to simulate similar networks as well as to conduct regression-like analyses
+-   ERGMs more intuitively allow you to include interactions between individual attributes at the dyadic level, as well as edge attributes and predictor networks
+
+### Theoretical reasons
+
+-   Ties between nodes in real social networks are not independent; for example, as we've seen, reciprocity and transitivity are common features of human social networks.
+-   This non-independence violates the most basic assumption of regression!
+-   Through simulation, ERGMs allow dyadic and higher-order dependencies to be modeled.
+-   Treating individuals as independent of their social context is a very strange thing to do from an anthropological perspective.
+
+## What is a random graph?
+
+-   Imagine a network with (n) nodes.
+
+-   Edges between nodes could occur randomly with probability (p) (each potential edge is one Bernoulli trial).
+
+-   Network density, or the number of edges in observed network divided by the number of possible edges, is usually used for (p).
+
+-   In this case, the degree of any node is binomially distributed (with (n-1) Bernoulli trials per node, for a directed graph).
+
+-   This type of homogeneous Bernoulli graph is often referred to as an "Erdős-Rényi" graph. These random graphs are the "null" hypothesis of an ERGM.
+
+## ERGMs
+
+-   Let (\mathbf{Y}) denote an (n \times n) sociomatrix where (y\_{ij}=1) if individuals (i) and (j) have a tie.
+
+-   Let (\mathbf{X}) denote a matrix of covariates, which includes structural measures of the network as well as nodal and possibly edge-level attributes.
+
+-   A generic ERGM can be written as:
+
+$$ P_{\theta, \mathcal{Y}}(\mathbf{Y = y| X}) = \frac{\exp\{ \theta^{\textsf{T}} g(y, X)\}}{\kappa(\theta, \mathcal{Y})},$$
+
+-   where $\theta$ is a vector of coefficients,
+
+-   $g(y, \mathbf{X})$ is a vector of sufficient statistics,
+
+-   $\mathcal{Y}$ is the space of possible graphs,
+
+-   $\kappa(\theta, \mathcal{Y})$ is a normalizing constant (i.e., it's the numerator summed across all possible graphs $\mathcal{Y}$)
+
+-   For even moderate $n$, $\kappa(\theta, \mathcal{Y})$ can be enormous, so closed-form solutions are unfeasible.
+
+-   The number of labeled, undirected graphs of $n$ vertices is $2^{n(n-1)/2}$, which can get big fast.
+
+-   For example, for a network of $n>7$, there are over two million undirected graphs ($2^{21}$), which means that you would need to calculate the likelihood for each one of these in order to compute $\kappa$.
+
+-   This is generally not practical for even moderately-sized graphs.
+
+## Some Definitions and Notation
+
+-   $y_{ij}$ denotes the $ij$th dyad in graph $y$ if $y_{ij}=1$, then $i$ and $j$ are connected by an edge, if $y_{ij}=0$, they are not.
+
+-   $y^c_{ij}$ is the status of all other pairs of vertices in $y$ other than $(i,j)$.
+
+-   $y^+_{ij}$ is the same network as $y$ except that $y_{ij}=1$.
+
+-   $y^-_{ij}$ is the same network as $y$ except that $y_{ij}=0$.
+
+-   $\delta(y_{ij})$ is the *change statistic*: $\delta(y_{ij})=g(y^+_{ij}) - g(y^-_{ij})$. This is a measure of how the graph statistic $g(y)$ changes if the $ij$th vertex is toggled on or off.
+
+-   The ergm equation can be re-written in terms of change statistics.
+
+-   The log-odds of a tie $y_{ij}$ is:
+
+$$ \operatorname{logit}(Y_{ij}=1\|y^c_{ij}) = \theta^{\textsf{T}} \delta(y_{ij}) $$
+
+-   (why is the $Y$ capitalized? because we are looking at the random variable $Y_{ij}$ rather than the specific realization)
+
+## Getting Started
+
+-   [Zack Almquist](https://ssdalab.github.io/almquist/) has put together Lin Freeman's collection of network data in his `networkdata` package, which is on [github](https://github.com/zalmquist) and can be installed using `R` `devtools`.
+
+-   I commented out the `library(devtools)` and `install_github()` command in these notes because I already have the package installed!
+
+```{r}
+#| warning: false
+#| message: false
+#library(devtools)
+# install_github("zalmquist/networkdata")
+library(networkdata)
+```
+
+## Bott Nursery School Data
+
+-   We will use the data from a paper by H. Bott in 1928 that used ethological observations of children in a nursery school (Bott 1928). The Bott data actually contain five sets of relations:
+
+1.  talked to another child
+2.  interfered with another child
+3.  watched another child
+4.  imitated another child
+5.  cooperated with another child
+
+-   These are organized into a "graph stack," which is essentially a specialized `list` for storing network data used by the `network` package.
+
+```{r}
+#| warning: false
+#| message: false
+library(statnet)
+data(bott)
+summary(bott)
+bott
+plot(bott[[1]]) # talked to
+plot(bott[[2]]) # interfered with
+plot(bott[[3]]) # watched
+plot(bott[[4]]) # imitated
+plot(bott[[5]]) # cooperated with
+```
+
+-   We can see that the first three relations yield quite dense networks (note that ergms would not tell us much in this case!).
+
+-   We will work first with the imitation network.
+
+-   The first thing we'll do is fit a model that just has edges in it. This is kind of like fitting a regression model with only an intercept.
+
+```{r}
+summary(bott[[4]]~edges) # how many edges?
+bottmodel.01 <- ergm(bott[[4]]~edges) # Estimate minimal model
+summary(bottmodel.01) # The fitted model object
+```
+
+## The Allure of Triangles
+
+-   Triads are really important for understanding social relations. Some important roles for triads:
+
+    -   hierarchy
+    -   network closure
+    -   brokerage
+    -   exclusion
+    -   generalized exchange
+    -   bystander effects
+    -   forbidden relationships
+    -   filial loyalties
+
+-   Starting with the work of Davis, Holland, Leinhardt, we know that one of the principle differences between empirical social networks and random graphs is the pattern of triads in human social networks.
+
+-   Put simply, there are *far* more triangles, and particularly transitive triads, in social networks than would be expected from random graphs of similar density.
+
+## Transitive Triads
+
+-   Empirically, we know a number of things about transitive triads in particular:
+
+    -   friendships tend to be overwhelmingly transitive (Holland and Leinhardt 1971)
+    -   children show increasing tendencies for transitivity as they get older (Leinhardt 1972)
+    -   higher agreement between pairs within transitive triads (Krackhardt and Kilduff 2002)
+    -   adolescents in intransitive friendship triads have more suicidal ideations (Bearman and Moody 2004)
+
+Furthermore, the presence of intransitive triads is itself important. Yeon Jung Yu (2016) showed that sex workers on Hainan Island, China, who overwhelmingly tend to be migrants from rural areas, have a large number of intransitive friendship triangles.
+
+-   These are the 201 triangles that, e.g., Davis (1970) and Davis and Leinhardt (1972) find missing in most human networks.
+
+-   Yu interpreted as arising because of the need to manage information about these women's activities away from home -- "forbidden" triangles are common because of active management.
+
+-   Triangles measure transitivity and clustering in networks.
+
+-   We can add a triangle term to our ergm.
+
+-   Unlike the edges-only model, this model will need to be estimated via MCMC.
+
+```{r}
+summary(bott[[4]]~edges+triangle)
+bottmodel.02 <- ergm(bott[[4]]~edges + triangle)
+summary(bottmodel.02)
+```
+
+-   You will notice that as we move from the edges-only model to the edges-plus-triangles, the estimation method changes.
+
+-   Edges are dyad-independent so we can estimate the model simply using MPLE.
+
+-   This is basically fitting a logistic regression to our network ties.
+
+-   In contrast, triangles are a dyad-dependent term and the ergm must be fit using MCMC simulation.
+
+-   Depending on the size of your network, this might take a while.
+
+## Degeneracy
+
+-   Whenever `ergm` fits a model via MCMC, you will get a warning telling you to check for degeneracy and model diagnostics.
+
+-   If the model shows clear signs of degeneracy, you will receive a warning.
+
+    -   but don't assume that if you don't get a warning that the model is fine -- always check the goodness-of-fit.
+
+-   In general, triangles cause problems in ergms.
+
+-   They often lead to a phenomenon known as *degeneracy*.
+
+-   While our intuition tells us that triangles should matter for networks -- because triangles result from transitivity -- it turns out that there are better ways to represent transitivity in network models.
+
+-   A series of papers by Katie Faust (2007, 2008, 2010) shows that triadic structures are *highly constrained* by lower-level structures, namely, edge density.
+
+-   In the limited-choice paradigm employed by Ad Health (i.e., "name your five best female/male friends"), Faust (2010) found that the triad census in 128 networks was almost perfectly explained by one dimension of a multivariate analysis (conceptually similar to the loading on a principal component) and that edge density accounted for 96% of the variance in locations along this dimension!
+
+<center>
+
+![Possible combinations of edges and triangles in a seven-vertex graph. There are 2,097,152 total graphs (from Handcock 2003).](figures/sufficient_stats_7nodes.png){width="75%"}
+
+</center>
+
+-   This result was extreme -- and determined in large part by the analysis of restricted-choice questions for a single relation -- but the point remains: the number (and pattern) of triads in a network will be highly constrained by the number of edges and the size of the network, which jointly determine the network density.
+
+-   In a very important [working paper](https://csss-prod.csss.washington.edu/research/working-papers/assessing-degeneracy-statistical-models-social-networks), Mark Handcock showed that this situation of extreme constraint causes the MCMC algorithm by which ergms are estimated to behave badly, leading to the condition of degeneracy discussed above.
+
+-   A network model is degenerate when the space that an MCMC sampler can explore the network space is so constrained that the only way to get the observed $g(y)$ is essentially to flicker between full and empty graphs in the right proportion.
+
+-   Handcock (2003) showed this in what came to be known as his "stealth bomber" plot of the probability of degeneracy for an edges-and-triangles ERGM
+
+<center>
+
+![Cumulative degeneracy probabilities for a seven-vertex graph (Handcock 2003).](figures/stealth_bomber.png){width="75%"}
+
+</center>
+
+-   Not what you want out of an MCMC estimator.
+
+-   A good indication that you have a degenerate model is that you have `NA` values for standard errors on your ergm parameter estimates. You can't calculate a variance -- and, therefore, a standard error -- if you simply flicker between full and empty graphs.
+
+-   The upshot of this is that, despite our strong intuitions about the importance of triadic interactions in determining social structure, I do not recommend using the `triangle` term in ergms. There are better alternatives, which we will discuss later.
+
+## Nodal Covariates
+
+-   We often have a situation where we think that the attributes of the individuals who make up our graph vertices may affect their propensity to form (or receive) ties.
+
+-   To test this hypothesis, we can employ *nodal covariates* using the `nodecov()` term.
+
+```{r}
+age <- bott[[4]] %v% "age.month"
+summary(age)
+plot(bott[[4]], vertex.cex=age/24)
+summary(bott[[4]]~edges+nodecov('age.month'))
+bottmodel.03 <- ergm(bott[[4]]~edges+nodecov('age.month'))
+summary(bottmodel.03)
+```
+
+-   An extremely important class of nodal covariates are the *homophily* terms.
+
+-   Homophily refers to the tendency for people to sort on socio-demographic attributes.
+
+-   In evolutionary biology, we are probably more familiar with the term *assortative mating*, which refers to the tendency for mating pairs to form deferentially based on some observable feature of their phenotype.
+
+-   Indeed, the classic demographic studies of homophily focus on marriage.
+
+-   Humans show a tendency to assort on all manner of attributes: age, educational status, race, ethnicity, religion, etc.
+
+-   Attribute-based mixing is extremely important for diffusion processes on networks (e.g., infectious disease or cultural transmission).
+
+-   Strong homophily in a network can slow down overall diffusion compared to a well-mixed model and can create pockets of high prevalence.
+
+-   There are two broad flavors of homophily: uniform and differential.
+
+-   Consider the case of assortative mating based on ethnicity.
+
+-   Uniform homophily refers to the tendency for people to form sexual unions with people of the same ethnicity and is the same regardless of which ethnicity is considered.
+
+-   Differential homophily accounts for the fact that the assortative tendencies of sexual partnerships are different depending on the ethnicities of the individuals involved.
+
+-   In the United States, homophilous (or "ethnically-concordant") partnerships are much more likely among African Americans than among white couples.
+
+-   We can look at some data from the 1992 NHSLS on women's sex partners
+
+```{r}
+library(knitr)
+white <- c(1131,12,16,3,15)
+black <- c(5,268,5,0,0)
+hispanic <- c(39,1,115,0,3)
+asian <- c(12,0,0,10,4)
+other <- c(7,0,1,0,18)
+sp <- rbind(white,black,hispanic,asian,other)
+dimnames(sp)[[2]] <- c("white","black","hispanic","asian","other")
+kable(sp)
+```
+
+-   We can see that the great majority of partnerships involve white women and men.
+
+-   The tendency for ethnically concordant-partnerships is also evident as the largest values in any given row/column always lie along the diagonal.
+
+-   For this sample, it appears that hispanic women and hispanic men are the most "versatile", having the largest fraction of ethnically-discordant partnerships (though the majority of Asian women's partnerhsips are actually discordant, which could be another measure of versatility).
+
+-   We can talk about this some more later, now back to ERGMs...
+
+-   Unfortunately, the Bott data set does not have any nodal covariates that lend themselves to either `nodematch()` or `nodemix()`.
+
+## Reciprocity
+
+-   Reciprocity is a common relation that we wish to investigate in anthropological investigations.
+
+-   `ergm` includes an elegant term for testing the hypothesis of reciprocity in directed networks.
+
+-   The term we use is `mutual` and it is defined as the number of pairs in the network in which $(i,j)$ and $(j,i)$ both exist.
+
+```{r}
+bottmodel.04 <- ergm(bott[[4]]~edges+mutual)
+summary(bottmodel.04)
+```
+
+## Edge Covariates
+
+-   The idea of a nodal covariate is pretty straightforward.
+
+-   These are often what we would call (socio-demographic) *attributes* (e.g., age, sex, status, location) in more standard regression models.
+
+-   In the network framework, it is entirely possible that the relation itself might be modified by a covariate. For example, in a forthcoming paper, [Brian Wood](http://www.brianwoodresearch.com/) and I show that Hadza food-sharing is predicted by reciprocal sharing relations, relatedness, and gender homophily.
+
+-   Reciprocity is modeled, as above, using a `mutual` term and gender homophily by a `nodematch` term.
+
+-   Relatedness is an edge-level covariate and is measured using a pairwise matrix of the coefficient of relatedness.
+
+-   In the Bott imitation network, we can test the hypothesis that children are more likely to imitate those with whom they have conversations.
+
+```{r}
+# Test the imitation network also using edges from the talking network
+bottmodel.05 <- ergm(bott[[4]]~edges+edgecov(bott[[1]]))
+summary(bottmodel.05)
+```
+
+-   One possibility is that the difference in age between two children determines the likelihood of one imitating the other.
+
+-   We can test that hypothesis by including as an edge-level covariate the absolute difference in age between two vertices.
+
+-   To calculate this (and preserve the structure of the matrix to make using it as an edge covariate simple), we employ the trick of using the `R` function `outer()`.
+
+-   This function is a generalization of the outer product in linear algebra in which two vectors, $x$ and $y$, each of length $k$, are multiplied such that the $ij$th element of the resulting $k \times k$ matrix is the product $x_i\, y_j$.
+
+-   `outer()` takes as its first two arguments the vectors (or matrices) to which your operation will be applied and the (optional) third argument is the function to be applied.
+
+-   If not specified, this is assumed to be multiplication. In our case, we will use subtraction to calculate our absolute differences.
+
+```{r}
+## note that this creates a vector of all the kids' ages
+bott[[4]]%v%"age.month"
+## create matrix of pairwise absolute age differences
+agediff <- abs(outer(bott[[4]]%v%"age.month",bott[[4]]%v%"age.month","-"))
+bottmodel.06 <- ergm(bott[[4]]~edges+edgecov(bott[[1]])+edgecov(agediff))
+summary(bottmodel.06)
+```
+
+## Determining Model Fit
+
+-   It is relatively straightforward to fit a model.
+
+-   Determining whether or not the model makes any sense is another matter altogether.
+
+-   When we use ordinary least-squares regression, for example, we are probably used to calculating *residuals*, which are the difference between the observed and the predicted values for a specific value of the independent variable.
+
+-   While there is no simple analog to a residual in a linear model, we can ask whether our observed network is consistent with the family of networks implied by our estimated model parameters.
+
+-   We test the goodness-of-fit of an ergm using the function `gof()` (Hunter et al. 2008).
+
+-   This function simulates networks using the fitted parameters of your model and calculates a variety of structural measures from these graphs.
+
+-   You are then able to compare the counts of graph statistics from these simulated networks with the counts in your observed network.
+
+-   `gof()` will calculate approximate $p$-values for the differences between your observed graph statistics and those from the simulated networks.
+
+A low $p$-value suggests that there may be a problem with the fit for that graph statistic.
+
+-   A particularly useful feature of `gof()` is the ability to generate box plots of the simulated counts and overlay your observed graph statistics.
+
+-   This can provide a quick sanity check of the quality of your model and can help you formulate hypotheses about why your model might be failing.
+
+-   What `gof()` calculates depends on the type of network you have (e.g., directed vs. undirected).
+
+-   To use `gof()`, you pass it a formula that takes a network object (e.g., `bottmodel.06`) as the left-hand side of a goodness-of-fit model.
+
+-   Default gof-model for undirected graphs is `~ degree + espartners + distance + model`
+
+-   Default for directed graphs is `~ idegree + odegree + espartners + distance + model`.
+
+-   In these formulae, `model` indicates the model that you fit for the model object.
+
+-   Not all `ergm` terms are supported by `gof()`.
+
+-   Let's look at the gof of `bottmodel.06`. We will use edgewise shared partners (`esp`) and geodesics (`distance`) as our goodness-of-fit criteria.
+
+```{r}
+bottmodel.06.gof <- gof(bottmodel.06 ~ esp + distance)
+bottmodel.06.gof
+plot(bottmodel.06.gof)
+```
+
+-   The model-fit looks pretty solid.
+
+-   Our observed statistics fall within the range of the simulated values, there are no small $p$-values, and our plots show no major red flags.
+
+## Loglinear Models
+
+```{r}
+library(foreign)
+nhsls <- read.dta("data/nhsls.dta")
+is.f <- nhsls$gender=="female"
+fnhsls <- nhsls[is.f,]
+## it's a big data set so clean up
+rm(nhsls)
+## check out distribution of ethnicities in women and their last partners
+table(fnhsls$ethnic)
+table(fnhsls$sprace1)
+```
+
+Construct a two-way table which is useful for developing intuitions. We also need counts of the cross-classified partnerships for constructing the data frame we use for the generalized linear models.
+
+```{r}
+sextab <- with(fnhsls, table(ethnic,sprace1))
+sextab <- sextab[1:5,1:5]
+dimnames(sextab)[[1]] <- c("white","black","hispanic","asian","other")
+dimnames(sextab)[[2]] <- c("white","black","hispanic","asian","other")
+sextab
+```
+
+We can see that the great majority of partnerships involve white women and men. The tendency for ethnically concordant-partnerships is also evident as the largest values in any given row/column always lie along the diagonal. For this sample, it appears that hispanic women and hispanic men are the most "versatile," having the largest fraction of ethnically-discordant partnerships (though the majority of Asian women's partnerships are actually discordant, which could be another measure of versatility).
+
+We need a data frame on which we can do the analysis.
+
+```{r}
+partners <- as.numeric(c( sextab[1,],sextab[2,],sextab[3,],sextab[4,],sextab[5,] ))
+men <- rep( c("white", "black", "hispanic","asian", "other"), 5)
+women <- rep( c("white", "black", "hispanic","asian", "other"), c(5,5,5,5,5))
+## could also have done it using expand.grid()
+## but this provides more control
+```
+
+Generate variables to specify uniform and differential homophily.
+
+```{r}
+## uniform homophily
+uh <- as.numeric(women == men)
+## differential homophily
+dh <- matrix(0, nr=25, nc=5)
+r <- which(uh == 1)
+for(c in 1:5) dh[r[c],c] <- 1
+colnames(dh) <- c("ww","bb","hh","aa","oo")
+```
+
+Assemble the data frame. We will explicitly coerce our vectors `men` and `women` into factors. `R` will do this automatically when we use them as variables in our loglinear models, but it will change the order to be alphabetical. By explicitly specifying the factors, we can control the order.
+
+```{r}
+women <- factor(women, levels=c("white", "black", "hispanic","asian", "other"))
+men <- factor(men, levels=c("white", "black", "hispanic","asian", "other"))
+## put it all together
+pframe <- data.frame(women, men, partners, uh, dh)
+head(pframe)
+```
+
+Set the contrasts to something that makes sense for a loglinear model. Then we are set to specify some models. The first one that we should always consider is the independence model. In this model, the rows and columns have independent effects, as the name suggests. For example,
+
+```{r}
+options(contrasts=c("contr.sum", "contr.poly"))
+out.ind <- glm(partners ~ women + men, family = poisson, data = pframe)
+summary(out.ind)
+## test exactly how bad the model fit is
+1 - pchisq(out.ind$deviance,out.ind$df.residual)
+```
+
+Pretty bad.
+
+At the other end of the spectrum of models is the saturation model.
+
+```{r}
+out.sat <- glm(partners ~ women*men, family = poisson, data = pframe)
+summary(out.sat)
+```
+
+Now we can fit some more interesting models. First, let's look at the uniform homophily model, which includes main effects for women and men as well as a term for the ethnically-concordant partnerships.
+
+```{r}
+out.uh <- glm(partners ~ women + men + uh, family = poisson, data = pframe)
+1 - pchisq(out.uh$deviance,out.uh$df.residual)
+```
+
+Looking at the residual deviance, it is a great improvement on the independence model. However, it is still not a good model as we can see from the very low $p$-value associated with the chi-square statistic on the residual deviance.
+
+```{r}
+out.dh <- glm(partners ~ women + men + ww + bb + hh + aa + oo, family = poisson, data = pframe)
+1 - pchisq(out.dh$deviance,out.dh$df.residual)
+```

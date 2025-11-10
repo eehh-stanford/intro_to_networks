@@ -1,0 +1,5 @@
+# Social Network Analysis in `R` {.unnumbered}
+
+These are notes that I have used both to teach my Stanford course, which I've offered in various forms ("Social Structure and Social Networks" and "Biological and Social Networks") as well as a workshop that I have taught several times, mostly at the American Association of Biological Anthropologists' annual meeting. [Elspeth Ready](https://elspethr.github.io/) and [Ashley Hazel](https://ashleyhazel.org/) contributed significantly to these workshops.
+
+

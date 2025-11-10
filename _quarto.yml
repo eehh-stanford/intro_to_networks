@@ -1,0 +1,27 @@
+project:
+  type: book
+  output-dir: docs
+
+book:
+  title: "Social Network Analysis in R"
+  author: "James Holland Jones"
+  date: "10/19/2025"
+  chapters:
+    - index.qmd
+    - graphs.qmd
+    - igraph.qmd
+    - data.qmd
+    - centrality.qmd
+    - ergm.qmd
+    - references.qmd
+
+bibliography: ergm.bib
+
+format:
+  html:
+    theme: cosmo
+  pdf:
+    documentclass: scrreprt
+
+editor: source
+
